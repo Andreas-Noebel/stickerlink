@@ -36,9 +36,11 @@ fun MetadataSheet(metadata: Metadata, onUpdate: (Metadata) -> Unit, onDismiss: (
 fun StickerActionsSheet(
     sticker: File,
     emojis: List<String>,
+    hasSound: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onPickEmojis: () -> Unit,
+    onPickSound: () -> Unit,
     onUseAsTrayIcon: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -60,6 +62,10 @@ fun StickerActionsSheet(
                 SheetAction(
                     stringResource(R.string.emojis), R.drawable.ic_emoji_emotions,
                     value = emojis.joinToString(" "), onClick = onPickEmojis
+                ),
+                SheetAction(
+                    stringResource(if (hasSound) R.string.sound else R.string.add_sound),
+                    R.drawable.ic_volume_up, onClick = onPickSound
                 ),
                 SheetAction(
                     stringResource(R.string.use_as_tray_icon), R.drawable.ic_image,

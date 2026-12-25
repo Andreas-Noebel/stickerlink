@@ -3,7 +3,9 @@ package de.andreasnoebel.stickerlink.persistence
 import android.content.Context
 import android.util.Log
 import de.andreasnoebel.stickerlink.libwebp.StickerSource
+import de.andreasnoebel.stickerlink.sound.SoundSource
 import de.andreasnoebel.stickerlink.whatsapp.StickerPack
+import de.andreasnoebel.stickerlink.whatsapp.StickerSound
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
@@ -140,13 +142,49 @@ class LocalStorageWrapper(context: Context) {
         }
     }
 
-    fun deleteUnusedSources(stickerPack: StickerPack) {
-        val used = stickerPack.stickers.flatMap {
-            listOf(
-                originalFile(stickerPack.identifier, it.imageFileName),
-                editFile(stickerPack.identifier, it.imageFileName)
+    /** The same as [saveSource]. Large files, like videos, are not kept. */
+    fun saveSoundSource(packIdentifier: String, soundFileName: String, source: SoundSource) {
+        if (source.original.length() > MAX_SOUND_ORIGINAL_SIZE) return
+        val original = originalFile(packIdentifier, soundFileName)
+        val range = editFile(packIdentifier, soundFileName)
+        try {
+            original.parentFile?.mkdirs()
+            source.original.copyTo(original, overwrite = true)
+            range.writeText(Json.encodeToString(source.range))
+        } catch (e: IOException) {
+            Log.w(TAG, "Original of $soundFileName could not be saved", e)
+            original.delete()
+            range.delete()
+        }
+    }
+
+    fun getSoundSource(packIdentifier: String, soundFileName: String): SoundSource? {
+        val original = originalFile(packIdentifier, soundFileName).takeIf { it.exists() }
+            ?: return null
+        return try {
+            SoundSource(
+                original, Json.decodeFromString(editFile(packIdentifier, soundFileName).readText())
             )
-        }.toSet()
+        } catch (e: Exception) {
+            Log.w(TAG, "Range of $soundFileName could not be read", e)
+            null
+        }
+    }
+
+    fun deleteUnusedSounds(stickerPack: StickerPack) {
+        val used = stickerPack.stickers.mapNotNull { it.soundFileName }.toSet()
+        File(stickerAssetsDir, stickerPack.identifier).listFiles().orEmpty()
+            .filter { it.name.endsWith(StickerSound.EXTENSION) && it.name !in used }
+            .forEach { it.delete() }
+    }
+
+    fun deleteUnusedSources(stickerPack: StickerPack) {
+        val used = stickerPack.stickers.flatMap { listOfNotNull(it.imageFileName, it.soundFileName) }
+            .flatMap {
+                listOf(
+                    originalFile(stickerPack.identifier, it), editFile(stickerPack.identifier, it)
+                )
+            }.toSet()
         File(originalsDir, stickerPack.identifier).listFiles().orEmpty()
             .filter { it !in used }.forEach { it.delete() }
     }
@@ -194,6 +232,7 @@ class LocalStorageWrapper(context: Context) {
 
     companion object {
         const val TAG = "LocalStorageWrapper"
+        private const val MAX_SOUND_ORIGINAL_SIZE = 20 * 1024 * 1024L
     }
 
 }

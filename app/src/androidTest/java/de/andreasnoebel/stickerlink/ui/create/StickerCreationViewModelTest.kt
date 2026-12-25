@@ -15,6 +15,9 @@ import de.andreasnoebel.stickerlink.persistence.LocalStorageWrapper
 import de.andreasnoebel.stickerlink.persistence.StickerPackManager
 import de.andreasnoebel.stickerlink.persistence.UserPreferencesRepository
 import de.andreasnoebel.stickerlink.persistence.room.AppDatabase
+import de.andreasnoebel.stickerlink.sound.SoundRange
+import de.andreasnoebel.stickerlink.sound.SoundSource
+import de.andreasnoebel.stickerlink.sound.StickerAudio
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationViewModel.ImportError
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationViewModel.ImportSource
 import de.andreasnoebel.stickerlink.whatsapp.Sticker
@@ -562,6 +565,89 @@ class StickerCreationViewModelTest {
         val pack = database.stickerPackDao().getStickerPack(id)
         storage.deleteStickerPack(pack)
         assertEquals(listOf(emptyList(), listOf("🐱"), emptyList()), pack.stickers.map { it.emoji })
+    }
+
+    private fun sound(content: String, original: String? = null): StickerAudio {
+        fun file(text: String) = storage.saveToTempFile(text.byteInputStream())
+        return StickerAudio(
+            file(content), original?.let { SoundSource(file(it), SoundRange(100, 900)) }
+        )
+    }
+
+    private fun save(viewModel: StickerCreationViewModel): List<Sticker> = runBlocking {
+        val saved = CompletableDeferred<String>()
+        viewModel.onUpdateStickerPack { saved.complete(it) }
+        withTimeout(5_000) { saved.await() }
+        database.stickerPackDao().getStickerPack(PACK_ID).stickers
+    }
+
+    private fun savedSounds() = packDir.listFiles()!!.filter { it.extension == "opus" }
+
+    @Test
+    fun soundsStayWithTheirStickerAndCanBeChangedLater() {
+        viewModel.startEditMode(PACK_ID)
+        val stickers = awaitState { it.inEditMode }.stickers
+        val added = importStickers(1).last()
+        viewModel.setSound(stickers[0], sound("first", original = "original"))
+        viewModel.setSound(added, sound("second"))
+        viewModel.editSticker(stickers[0], StickerEdit(padding = 16))
+        val edited = awaitState { it.processedStickers.isEmpty() }.stickers
+        viewModel.moveSticker(edited[0], edited[2])
+        val names = save(viewModel).map { it.soundFileName }
+        assertEquals(listOf(false, false, true, true), names.map { it != null })
+        assertEquals("first", File(packDir, names[2]!!).readText())
+        assertEquals("second", File(packDir, names[3]!!).readText())
+
+        // Only the image of the third sticker is changed, and the sound of the last one is removed
+        val second = newViewModel()
+        second.startEditMode(PACK_ID)
+        val state = runBlocking { withTimeout(5_000) { second.uiState.first { it.inEditMode } } }
+        val source = state.sounds.getValue(state.stickers[2]).source!!
+        assertEquals("original", source.original.readText())
+        assertEquals(SoundRange(100, 900), source.range)
+        assertNull(state.sounds.getValue(state.stickers[3]).source)
+        second.editSticker(state.stickers[2], StickerEdit(padding = 8))
+        second.setSound(state.stickers[3], null)
+        runBlocking { withTimeout(5_000) { second.uiState.first { it.canSave } } }
+        assertEquals(listOf(null, null, names[2], null), save(second).map { it.soundFileName })
+        assertEquals(listOf(names[2]), savedSounds().map { it.name })
+        assertNotNull(storage.getSoundSource(PACK_ID, names[2]!!))
+    }
+
+    @Test
+    fun replacedSoundsAndSoundsOfRemovedStickersAreDeleted() {
+        viewModel.startEditMode(PACK_ID)
+        val stickers = awaitState { it.inEditMode }.stickers
+        importStickers(1)
+        viewModel.setSound(stickers[0], sound("old", original = "original"))
+        viewModel.setSound(stickers[1], sound("removed"))
+        save(viewModel)
+
+        val second = newViewModel()
+        second.startEditMode(PACK_ID)
+        val state = runBlocking { withTimeout(5_000) { second.uiState.first { it.inEditMode } } }
+        second.setSound(state.stickers[0], sound("new"))
+        second.removeSticker(state.stickers[1])
+        runBlocking { withTimeout(5_000) { second.uiState.first { it.canSave } } }
+        save(second)
+        assertEquals(listOf("new"), savedSounds().map { it.readText() })
+        assertTrue(originalsDir.listFiles().orEmpty().none { "opus" in it.name })
+    }
+
+    @Test
+    fun soundsOfANewPackAreSaved() = runBlocking {
+        val stickers = importStickers(3)
+        viewModel.setSound(stickers[1], sound("sound"))
+        awaitState { it.canSave }
+        val created = CompletableDeferred<String>()
+        viewModel.onCreateStickerPack { created.complete(it) }
+        val id = withTimeout(5_000) { created.await() }
+        val pack = database.stickerPackDao().getStickerPack(id)
+        val name = pack.stickers[1].soundFileName!!
+        val content = storage.getStickerFile(id, name).readText()
+        storage.deleteStickerPack(pack)
+        assertEquals("sound", content)
+        assertEquals(listOf(null, name, null), pack.stickers.map { it.soundFileName })
     }
 
     private fun awaitState(condition: (StickerCreationViewModel.CreationUiState) -> Boolean) =

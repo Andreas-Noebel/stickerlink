@@ -46,7 +46,7 @@
     <string name="cache">Cache</string>
     <string name="cache_size">%d MB temporäre Dateien</string>
     <string name="clear">Leeren</string>
-    <string name="original_images">Originalbilder</string>
+    <string name="original_images">Originalbilder und -töne</string>
     <string name="original_images_size">%d MB, damit Sticker später bearbeitet werden können</string>
     <string name="version">Version</string>
     <string name="source_code">Quellcode</string>
@@ -188,6 +188,18 @@
     <string name="emojis_full_hint">WhatsApp erlaubt bis zu 3. Tippe hier auf eins, um es zu entfernen.</string>
     <string name="remove_emoji">%s entfernen</string>
     <string name="emojis_for_all">Diese Emojis für alle Sticker verwenden</string>
+    <string name="sound">Ton</string>
+    <string name="add_sound">Ton hinzufügen</string>
+    <string name="has_sound">Mit Ton</string>
+    <string name="sound_hint">WhatsApp spielt den Ton ab, wenn jemand auf den Sticker tippt.</string>
+    <string name="sound_failed">Aus dieser Datei konnte kein Ton gelesen werden.</string>
+    <string name="choose_sound_file">Andere Datei wählen</string>
+    <string name="remove_sound">Ton entfernen</string>
+    <string name="sound_position">Stelle in der Datei</string>
+    <string name="sound_length">%1$.1f von %2$.1f s</string>
+    <string name="play">Abspielen</string>
+    <string name="stop">Stoppen</string>
+    <string name="tap_to_play">Tippe auf den Sticker, um den Ton abzuspielen</string>
     <string name="use_as_tray_icon">Als Paketsymbol verwenden</string>
     <string name="remove">Entfernen</string>
     <string name="undo">Rückgängig</string>

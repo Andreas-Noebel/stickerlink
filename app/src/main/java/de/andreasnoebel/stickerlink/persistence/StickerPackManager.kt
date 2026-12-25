@@ -4,9 +4,11 @@ import android.content.Context
 import de.andreasnoebel.stickerlink.R
 import de.andreasnoebel.stickerlink.libwebp.StickerSource
 import de.andreasnoebel.stickerlink.persistence.room.AppDatabase
+import de.andreasnoebel.stickerlink.sound.StickerAudio
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationViewModel
 import de.andreasnoebel.stickerlink.whatsapp.Sticker
 import de.andreasnoebel.stickerlink.whatsapp.StickerPack
+import de.andreasnoebel.stickerlink.whatsapp.StickerSound
 import java.io.File
 import javax.inject.Inject
 
@@ -21,6 +23,7 @@ class StickerPackManager @Inject constructor(
         stickers: List<File>,
         sources: Map<File, StickerSource>,
         emojis: Map<File, List<String>>,
+        sounds: Map<File, StickerAudio>,
         metadata: StickerCreationViewModel.Metadata,
         onSuccess: (StickerPack) -> Unit
     ) {
@@ -43,7 +46,8 @@ class StickerPackManager @Inject constructor(
                 Sticker(
                     imageFileName = "image${index}.webp",
                     emojis[stickers[index]].orEmpty(),
-                    1
+                    1,
+                    sounds[stickers[index]]?.let { importSound(stickerPackId, index.toString(), it) }
                 )
             },
             animatedStickerPack = true,
@@ -75,6 +79,7 @@ class StickerPackManager @Inject constructor(
         loadedStickers: Set<File>,
         sources: Map<File, StickerSource>,
         emojis: Map<File, List<String>>,
+        sounds: Map<File, StickerAudio>,
         metadata: StickerCreationViewModel.Metadata,
         onSuccess: () -> Unit
     ) {
@@ -99,14 +104,22 @@ class StickerPackManager @Inject constructor(
 
         // The order of the files is the order of the pack
         val updatedStickers = newStickerFiles.mapIndexed { index, file ->
-            existingStickers[file]?.let { it.copy(emoji = emojis[file] ?: it.emoji) } ?: run {
-                val stickerId = "${System.currentTimeMillis()}_$index"
+            val stickerId = "${System.currentTimeMillis()}_$index"
+            val sound = sounds[file]?.let { importSound(stickerPackId, stickerId, it) }
+            existingStickers[file]?.let {
+                it.copy(
+                    emoji = emojis[file] ?: it.emoji,
+                    // Nothing is known about the sounds of stickers that were added elsewhere
+                    soundFileName = if (file in stickersToKeep) sound else it.soundFileName
+                )
+            } ?: run {
                 val stickerFileName = "image$stickerId.webp"
                 importSticker(stickerPackId, stickerId, file, sources[file])
                 Sticker(
                     imageFileName = stickerFileName,
                     emoji = emojis[file].orEmpty(),
-                    size = 1L
+                    size = 1L,
+                    soundFileName = sound
                 )
             }
         }
@@ -117,12 +130,7 @@ class StickerPackManager @Inject constructor(
             totalSize = source.stickers.size.toLong(),
             imageDataVersion = (System.currentTimeMillis() / 1000).toString()
         )
-        removedStickers.forEach { file ->
-            file.delete()
-            existingStickers[file]?.soundFileName?.let {
-                localStorageWrapper.getStickerFile(stickerPackId, it).delete()
-            }
-        }
+        removedStickers.forEach { it.delete() }
 
         source = source.copy(
             publisher = metadata.publisher,
@@ -136,6 +144,7 @@ class StickerPackManager @Inject constructor(
 
         appDatabase.stickerPackDao().update(source)
         localStorageWrapper.deleteUnusedSources(source)
+        localStorageWrapper.deleteUnusedSounds(source)
         onSuccess()
 
     }
@@ -170,6 +179,26 @@ class StickerPackManager @Inject constructor(
         source?.let { localStorageWrapper.saveSource(identifier, name, it) }
         localStorageWrapper.moveToStickerPack(file, identifier, name)
     }
+
+    /** Returns the name of the file. Sounds that are already part of the pack stay as they are. */
+    private fun importSound(identifier: String, id: String, sound: StickerAudio): String {
+        val existing = localStorageWrapper.getStickerFile(identifier, sound.file.name)
+        if (sound.file == existing) return existing.name
+        val name = "sound$id${StickerSound.EXTENSION}"
+        sound.file.copyTo(localStorageWrapper.getStickerFile(identifier, name), overwrite = true)
+        sound.source?.let { localStorageWrapper.saveSoundSource(identifier, name, it) }
+        return name
+    }
+
+    fun getStickerSounds(stickerPack: StickerPack): Map<File, StickerAudio> =
+        getStickerFiles(stickerPack).zip(stickerPack.stickers).mapNotNull { (file, sticker) ->
+            val name = sticker.soundFileName ?: return@mapNotNull null
+            val sound = localStorageWrapper.getStickerFile(stickerPack.identifier, name)
+            if (!sound.exists()) return@mapNotNull null
+            file to StickerAudio(
+                sound, localStorageWrapper.getSoundSource(stickerPack.identifier, name)
+            )
+        }.toMap()
 
     /** The originals of the stickers, as far as they are available. */
     fun getStickerSources(stickerPack: StickerPack): Map<File, StickerSource> =

@@ -105,6 +105,7 @@ fun PackEditorSubScreen(
     onCancelImport: (PendingImport) -> Unit = {},
     onEditSticker: (File) -> Unit = {},
     onPickEmojis: (File) -> Unit = {},
+    onPickSound: (File) -> Unit = {},
     onFailedEditsShown: () -> Unit = {},
     onAddFromLocalDevice: () -> Unit = {},
     onAddFromSevenTv: () -> Unit = {},
@@ -202,6 +203,7 @@ fun PackEditorSubScreen(
         val stickers: LazyGridScope.() -> Unit = {
             stickerItems(
                 stickers = uiState.stickers,
+                stickersWithSound = uiState.sounds.keys,
                 processedStickers = uiState.processedStickers,
                 pendingImports = uiState.pendingImports,
                 reorderState = reorderState,
@@ -246,7 +248,9 @@ fun PackEditorSubScreen(
             onDismiss = { selectedSticker = null },
             emojis = uiState.emojis[sticker].orEmpty(),
             onEdit = { onEditSticker(sticker) },
+            hasSound = sticker in uiState.sounds,
             onPickEmojis = { onPickEmojis(sticker) },
+            onPickSound = { onPickSound(sticker) },
             onUseAsTrayIcon = { onTrayIconPicked(sticker) },
             onRemove = { removeSticker(sticker) }
         )
@@ -299,6 +303,7 @@ private fun StickerGrid(
 
 private fun LazyGridScope.stickerItems(
     stickers: List<File>,
+    stickersWithSound: Set<File>,
     processedStickers: Set<File>,
     pendingImports: List<PendingImport>,
     reorderState: ReorderState,
@@ -320,6 +325,7 @@ private fun LazyGridScope.stickerItems(
             contentDescription = stringResource(R.string.sticker_position, index + 1),
             onClick = { onStickerClicked(sticker) },
             isProcessing = sticker in processedStickers,
+            hasSound = sticker in stickersWithSound,
             imageModifier = Modifier
                 .sharedSticker(sticker.path)
                 .dragToReorder(reorderState, sticker.path),

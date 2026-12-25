@@ -20,6 +20,7 @@ import de.andreasnoebel.stickerlink.ui.components.rememberAddToWhatsApp
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationScreen
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationViewModel
 import de.andreasnoebel.stickerlink.ui.create.subscreens.SearchSevenTvViewModel
+import de.andreasnoebel.stickerlink.ui.create.subscreens.SoundViewModel
 import de.andreasnoebel.stickerlink.ui.dashboard.DashboardScreen
 import de.andreasnoebel.stickerlink.ui.dashboard.DashboardViewModel
 import de.andreasnoebel.stickerlink.ui.dashboard.DashboardViewModel.PackOverview
@@ -164,11 +165,13 @@ fun AppNavHost(
         ) { screen ->
             val viewModel = hiltViewModel<StickerCreationViewModel>()
             val searchViewModel = hiltViewModel<SearchSevenTvViewModel>()
+            val soundViewModel = hiltViewModel<SoundViewModel>()
             if (screen.importShared) ImportShared(viewModel, shared)
             ContainerScreen(SharedContainer.NEW_PACK) {
                 StickerCreationScreen(
                     viewModel,
                     searchViewModel,
+                    soundViewModel,
                     onSaved = {
                         val pack = StickerDetailScreen(it)
                         // Nothing before it is needed anymore, because the images have been added
@@ -206,11 +209,13 @@ fun AppNavHost(
         entry<StickerEditScreen> { screen ->
             val viewModel = hiltViewModel<StickerCreationViewModel>()
             val searchViewModel = hiltViewModel<SearchSevenTvViewModel>()
+            val soundViewModel = hiltViewModel<SoundViewModel>()
             LaunchedEffect(screen.packIdentifier) { viewModel.startEditMode(screen.packIdentifier) }
             if (screen.importShared) ImportShared(viewModel, shared)
             StickerCreationScreen(
                 viewModel,
                 searchViewModel,
+                soundViewModel,
                 isEditing = true,
                 onSaved = {
                     if (screen.importShared) backStack.restartWith(screen, StickerDetailScreen(it))

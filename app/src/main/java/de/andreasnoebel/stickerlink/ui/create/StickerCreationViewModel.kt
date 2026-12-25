@@ -12,6 +12,7 @@ import de.andreasnoebel.stickerlink.libwebp.WebPConverter
 import de.andreasnoebel.stickerlink.persistence.LocalStorageWrapper
 import de.andreasnoebel.stickerlink.persistence.StickerPackManager
 import de.andreasnoebel.stickerlink.persistence.UserPreferencesRepository
+import de.andreasnoebel.stickerlink.sound.StickerAudio
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -46,6 +47,8 @@ class StickerCreationViewModel @Inject constructor(
         val stickers: List<File> = emptyList(),
         /** Can also contain removed stickers, because they can be restored */
         val emojis: Map<File, List<String>> = emptyMap(),
+        /** The same as [emojis] */
+        val sounds: Map<File, StickerAudio> = emptyMap(),
         val stickerTrayIcon: File? = null,
         /** False while the tray icon simply follows the first sticker */
         val trayIconChosen: Boolean = false,
@@ -339,6 +342,9 @@ class StickerCreationViewModel @Inject constructor(
                             emojis = it.emojis[oldSticker]?.let { emojis ->
                                 newSticker?.let { file -> it.emojis + (file to emojis) }
                             } ?: it.emojis,
+                            sounds = it.sounds[oldSticker]?.let { sound ->
+                                newSticker?.let { file -> it.sounds + (file to sound) }
+                            } ?: it.sounds,
                             processedStickers = it.processedStickers - oldSticker,
                             failedEdits = it.failedEdits + if (newSticker == null) 1 else 0,
                             editModeDirtyFlag = it.editModeDirtyFlag || newSticker != null
@@ -374,6 +380,17 @@ class StickerCreationViewModel @Inject constructor(
         _uiState.update {
             val changed = if (forAll) it.stickers else listOf(sticker)
             it.copy(emojis = it.emojis + changed.associateWith { emojis }, editModeDirtyFlag = true)
+        }
+    }
+
+    /** @param sound null removes the current one */
+    fun setSound(sticker: File, sound: StickerAudio?) {
+        _uiState.update {
+            if (it.sounds[sticker] == sound) return@update it
+            it.copy(
+                sounds = if (sound == null) it.sounds - sticker else it.sounds + (sticker to sound),
+                editModeDirtyFlag = true
+            )
         }
     }
 
@@ -448,6 +465,7 @@ class StickerCreationViewModel @Inject constructor(
                 stickers = state.stickers,
                 sources = sources,
                 emojis = state.emojis,
+                sounds = state.sounds,
                 metadata = state.metadata,
                 onSuccess = { viewModelScope.launch { onSuccess(it.identifier) } }
             )
@@ -469,6 +487,7 @@ class StickerCreationViewModel @Inject constructor(
                 loadedStickers = loadedStickers,
                 sources = sources,
                 emojis = state.emojis,
+                sounds = state.sounds,
                 metadata = state.metadata,
                 onSuccess = { viewModelScope.launch { onSuccess(state.idStickerPackEdit) } }
             )
@@ -492,6 +511,9 @@ class StickerCreationViewModel @Inject constructor(
             sources += withContext(Dispatchers.IO) {
                 stickerPackManager.getStickerSources(stickerPack)
             }
+            val sounds = withContext(Dispatchers.IO) {
+                stickerPackManager.getStickerSounds(stickerPack)
+            }
             val trayIcon = stickerPackManager.getStickerTrayFile(stickerPack).takeIf { it.exists() }
             _uiState.update {
                 it.copy(
@@ -499,6 +521,7 @@ class StickerCreationViewModel @Inject constructor(
                     suggestedName = "",
                     stickers = stickers,
                     emojis = stickerPackManager.getStickerEmojis(stickerPack),
+                    sounds = sounds,
                     stickerTrayIcon = trayIcon,
                     trayIconChosen = trayIcon != null,
                     inEditMode = true,

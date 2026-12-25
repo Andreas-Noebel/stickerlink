@@ -41,19 +41,23 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import coil3.compose.AsyncImage
 import de.andreasnoebel.stickerlink.R
+import de.andreasnoebel.stickerlink.sound.SoundPlayer
 import de.andreasnoebel.stickerlink.ui.Transitions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 
 /**
  * Shows one sticker as large as possible above the pack. The others can be reached by swiping.
  *
  * It grows out of its tile, and shrinks into the tile of the sticker that is shown at the end.
  *
+ * @param sounds of the stickers that have one. Tapping such a sticker plays it instead of closing.
  * @param tileBounds place of a sticker on the screen, or null if it is not visible
  * @param onStickerShown called with the sticker whose tile is empty in the meantime
  */
@@ -63,6 +67,7 @@ fun StickerPreview(
     initialIndex: Int,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    sounds: Map<Uri, File> = emptyMap(),
     tileBounds: (index: Int) -> Rect? = { null },
     onStickerShown: suspend (index: Int) -> Unit = {}
 ) {
@@ -81,6 +86,10 @@ fun StickerPreview(
         launch { progress.animateTo(1f, Transitions.glide()) }
         snapshotFlow { pagerState.settledPage }.collect { onStickerShown(it) }
     }
+
+    val player = remember { SoundPlayer() }
+    LaunchedEffect(pagerState.currentPage) { player.stop() }
+    LifecycleStartEffect(Unit) { onStopOrDispose { player.stop() } }
 
     val close: () -> Unit = {
         scope.launch {
@@ -140,6 +149,7 @@ fun StickerPreview(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
                 val tileColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 val color = MaterialTheme.colorScheme.surface
+                val playLabel = stringResource(R.string.play)
                 AsyncImage(
                     model = stickers[index],
                     contentDescription = stringResource(R.string.sticker_position, index + 1),
@@ -155,6 +165,11 @@ fun StickerPreview(
                         }
                         .clip(MaterialTheme.shapes.extraLarge)
                         .drawBehind { drawRect(lerp(tileColor, color, progress.value)) }
+                        .then(
+                            sounds[stickers[index]]?.let { sound ->
+                                Modifier.clickable(onClickLabel = playLabel) { player.play(sound) }
+                            } ?: Modifier
+                        )
                         .fillMaxSize()
                         .padding(24.dp)
                 )
@@ -163,6 +178,14 @@ fun StickerPreview(
         Text(
             "${pagerState.currentPage + 1} / ${stickers.size}",
             style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+            modifier = Modifier.graphicsLayer { alpha = progress.value }
+        )
+        // Always takes up the same space, so that the sticker does not move while swiping
+        if (sounds.isNotEmpty()) Text(
+            if (stickers[pagerState.currentPage] in sounds) stringResource(R.string.tap_to_play)
+            else "",
+            style = MaterialTheme.typography.bodyMedium,
             color = Color.White,
             modifier = Modifier.graphicsLayer { alpha = progress.value }
         )

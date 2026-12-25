@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class StickerPackDetailsTest {
@@ -36,6 +37,7 @@ class StickerPackDetailsTest {
             trayIcon = Uri.EMPTY,
             stickers = List(amount) { Uri.parse("file:///missing$it.webp") },
             addedToWhatsApp = addedToWhatsApp,
+            sounds = mapOf(Uri.parse("file:///missing1.webp") to File("/missing.opus")),
             onEdit = { events += "edit" },
             onAddToWhatsApp = { events += "add" }
         )
@@ -73,6 +75,22 @@ class StickerPackDetailsTest {
             compose.onAllNodesWithText("2 / 3").fetchSemanticsNodes().isEmpty()
         }
         compose.onAllNodesWithText("2 / 3").assertCountEquals(0)
+    }
+
+    @Test
+    fun tappingAStickerWithSoundDoesNotCloseThePreview() {
+        show(addedToWhatsApp = false)
+        compose.onAllNodesWithContentDescription("With sound").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Sticker 2").performClick()
+        compose.onNodeWithText("Tap the sticker to play its sound").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sticker 2").performClick()
+        compose.onNodeWithText("2 / 3").assertIsDisplayed()
+
+        compose.onNodeWithText("2 / 3").performTouchInput { swipeLeft(width * 0.7f, width * 0.3f) }
+        compose.onNodeWithText("3 / 3").assertIsDisplayed()
+        compose.onAllNodesWithText("Tap the sticker to play its sound").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Sticker 3").performClick()
+        compose.onAllNodesWithText("3 / 3").assertCountEquals(0)
     }
 
     @Test

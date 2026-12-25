@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,6 +34,11 @@ class StickerPackDetailViewModel @Inject constructor(
     val trayIconUri = _trayIconUri.asStateFlow()
     val stickerUris = _stickerUris.asStateFlow()
     val stickerPack = _stickerPack.asStateFlow()
+
+    private val _sounds = MutableStateFlow<Map<Uri, File>>(emptyMap())
+
+    /** The sounds of the stickers that have one */
+    val sounds = _sounds.asStateFlow()
 
     /** Null if unknown, e.g. because WhatsApp is not installed */
     val addedToWhatsApp = _addedToWhatsApp.asStateFlow()
@@ -59,7 +65,13 @@ class StickerPackDetailViewModel @Inject constructor(
             }
             _stickerPackName.value = _stickerPack.value?.name.toString()
             _trayIconUri.value = localStorageWrapper.getTrayIconFile(pack)?.toUri() ?: Uri.EMPTY
-            _stickerUris.value = localStorageWrapper.getStickerImageFiles(pack).orEmpty().map { it.toUri() }
+            val stickers = localStorageWrapper.getStickerImageFiles(pack).orEmpty().map { it.toUri() }
+            _sounds.value = stickers.zip(pack.stickers).mapNotNull { (uri, sticker) ->
+                sticker.soundFileName
+                    ?.let { localStorageWrapper.getStickerFile(pack.identifier, it) }
+                    ?.takeIf { it.exists() }?.let { uri to it }
+            }.toMap()
+            _stickerUris.value = stickers
 
             _isLoading.value = false
         }

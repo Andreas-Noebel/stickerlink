@@ -68,6 +68,7 @@ import coil3.compose.AsyncImage
 import de.andreasnoebel.stickerlink.R
 import de.andreasnoebel.stickerlink.ui.components.AddedToWhatsAppLabel
 import de.andreasnoebel.stickerlink.ui.components.DeleteConfirmationDialog
+import de.andreasnoebel.stickerlink.ui.components.SoundBadge
 import de.andreasnoebel.stickerlink.ui.components.rememberAddToWhatsApp
 import de.andreasnoebel.stickerlink.ui.components.rememberFullSheetState
 import de.andreasnoebel.stickerlink.ui.components.sharedSticker
@@ -75,6 +76,7 @@ import de.andreasnoebel.stickerlink.ui.components.stickerTile
 import de.andreasnoebel.stickerlink.ui.dashboard.DashboardViewModel.PackOverview
 import de.andreasnoebel.stickerlink.ui.detail.components.StickerPackMetadata
 import de.andreasnoebel.stickerlink.ui.detail.components.StickerPreview
+import java.io.File
 
 /** @param preview shown until the pack has been loaded */
 @Composable
@@ -90,6 +92,7 @@ fun StickerPackDetailScreen(
     val stickerPack by viewModel.stickerPack.collectAsState()
     val loadedTrayIcon by viewModel.trayIconUri.collectAsState()
     val loadedStickers by viewModel.stickerUris.collectAsState()
+    val sounds by viewModel.sounds.collectAsState()
     val loadedStatus by viewModel.addedToWhatsApp.collectAsState()
     val trayIcon = if (loadedTrayIcon == Uri.EMPTY) preview?.trayIcon?.toUri() ?: Uri.EMPTY
     else loadedTrayIcon
@@ -107,6 +110,7 @@ fun StickerPackDetailScreen(
         publisher = stickerPack?.publisher.orEmpty(),
         trayIcon = trayIcon,
         stickers = stickers,
+        sounds = sounds,
         addedToWhatsApp = addedToWhatsApp == true,
         enabled = stickerPack != null,
         onBack = onNavigateBack,
@@ -157,6 +161,7 @@ fun StickerPackDetails(
     trayIcon: Uri,
     stickers: List<Uri>,
     addedToWhatsApp: Boolean,
+    sounds: Map<Uri, File> = emptyMap(),
     enabled: Boolean = true,
     onBack: () -> Unit = {},
     onShowInfo: () -> Unit = {},
@@ -208,19 +213,21 @@ fun StickerPackDetails(
                 Header(name, publisher, trayIcon, stickers.size, addedToWhatsApp)
             }
             itemsIndexed(stickers, key = { _, sticker -> sticker }) { index, sticker ->
-                AsyncImage(
-                    model = sticker,
-                    contentDescription = stringResource(R.string.sticker_position, index + 1),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .sharedSticker(sticker.path)
-                        .onPlaced { tiles[index] = it }
-                        .graphicsLayer { alpha = if (index == enlargedSticker) 0f else 1f }
-                        .aspectRatio(1f)
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable { previewedSticker = index }
-                        .stickerTile()
-                )
+                Box(Modifier.graphicsLayer { alpha = if (index == enlargedSticker) 0f else 1f }) {
+                    AsyncImage(
+                        model = sticker,
+                        contentDescription = stringResource(R.string.sticker_position, index + 1),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .sharedSticker(sticker.path)
+                            .onPlaced { tiles[index] = it }
+                            .aspectRatio(1f)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { previewedSticker = index }
+                            .stickerTile()
+                    )
+                    if (sticker in sounds) SoundBadge(Modifier.align(Alignment.BottomEnd))
+                }
             }
         }
     }
@@ -229,6 +236,7 @@ fun StickerPackDetails(
         StickerPreview(
             stickers,
             initialIndex = it,
+            sounds = sounds,
             onDismiss = {
                 previewedSticker = null
                 enlargedSticker = null
