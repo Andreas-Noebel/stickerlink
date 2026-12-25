@@ -30,8 +30,8 @@ android {
         applicationId = "de.andreasnoebel.stickerlink"
         minSdk = 28
         targetSdk = 37
-        versionCode = 6
-        versionName = "v0.5.1"
+        versionCode = 7
+        versionName = "v0.5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
