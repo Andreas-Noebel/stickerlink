@@ -85,6 +85,34 @@ class StickerContentProviderTest {
     }
 
     @Test
+    fun servesSoundsAndLeavesOutMissingOnes() {
+        val pack = packs.first().copy(
+            stickers = listOf(
+                Sticker("image0.webp", listOf("⭐"), 1, "sound0.opus"),
+                Sticker("image1.webp", listOf("⭐"), 1),
+                Sticker("image2.webp", listOf("⭐"), 1, "missing.opus")
+            )
+        )
+        runBlocking { database.stickerPackDao().update(pack) }
+        File(packDir(pack), "sound0.opus").writeText("sound")
+
+        val authority = "content://${BuildConfig.APPLICATION_ID}.${BuildConfig.CONTENT_PROVIDER}"
+        val uri = "$authority/stickers/${pack.identifier}".toUri()
+        val sounds = context.contentResolver.query(uri, null, null, null, null)!!.use { cursor ->
+            val column = cursor.getColumnIndexOrThrow("sticker_sound_file_name")
+            generateSequence { if (cursor.moveToNext()) cursor else null }
+                .map { it.getString(column).orEmpty() }.toList()
+        }
+        assertEquals(listOf("sound0.opus", "", ""), sounds)
+        assertEquals("sound", read(pack.identifier, "sound0.opus"))
+        assertEquals(
+            "audio/ogg",
+            context.contentResolver
+                .getType("$authority/stickers_asset/${pack.identifier}/sound0.opus".toUri())
+        )
+    }
+
+    @Test
     fun changesByOtherAppsAreIgnored() {
         val uri = "content://${BuildConfig.APPLICATION_ID}.${BuildConfig.CONTENT_PROVIDER}/metadata".toUri()
         assertNull(context.contentResolver.insert(uri, ContentValues()))

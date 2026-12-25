@@ -51,6 +51,9 @@ class StickerContentProvider : ContentProvider() {
         private const val STICKER_FILE_NAME_IN_QUERY = "sticker_file_name"
         private const val STICKER_FILE_EMOJI_IN_QUERY = "sticker_emoji"
 
+        // Ignored by WhatsApp before version 2.26.48.10
+        private const val STICKER_SOUND_FILE_NAME_IN_QUERY = "sticker_sound_file_name"
+
         private const val TAG = "Provider"
     }
 
@@ -157,7 +160,14 @@ class StickerContentProvider : ContentProvider() {
             METADATA_CODE -> "vnd.android.cursor.dir/vnd.$authority.$METADATA"
             METADATA_CODE_FOR_SINGLE_PACK -> "vnd.android.cursor.item/vnd.$authority.$METADATA"
             STICKERS_CODE -> "vnd.android.cursor.dir/vnd.$authority.$STICKERS"
-            STICKERS_ASSET_CODE -> if (uri.lastPathSegment.orEmpty().endsWith(".png")) "image/png" else "image/webp"
+            STICKERS_ASSET_CODE -> {
+                val name = uri.lastPathSegment.orEmpty()
+                when {
+                    name.endsWith(".png") -> "image/png"
+                    name.endsWith(StickerSound.EXTENSION) -> "audio/ogg"
+                    else -> "image/webp"
+                }
+            }
             else -> throw java.lang.IllegalArgumentException("Unknown URI: $uri")
         }
     }
@@ -173,14 +183,24 @@ class StickerContentProvider : ContentProvider() {
 
     private fun getStickersForAStickerPack(uri: Uri): Cursor {
         val identifier = uri.lastPathSegment
-        val cursor = MatrixCursor(arrayOf(STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY))
+        val cursor = MatrixCursor(
+            arrayOf(
+                STICKER_FILE_NAME_IN_QUERY,
+                STICKER_FILE_EMOJI_IN_QUERY,
+                STICKER_SOUND_FILE_NAME_IN_QUERY
+            )
+        )
         for (stickerPack in getStickerPackList()) {
             if (identifier.equals(stickerPack.identifier)) {
                 for (sticker in stickerPack.stickers) {
                     cursor.addRow(
                         arrayOf(
                             sticker.imageFileName,
-                            TextUtils.join(",", sticker.emojiForWhatsApp)
+                            TextUtils.join(",", sticker.emojiForWhatsApp),
+                            // WhatsApp would reject the pack because of a missing file
+                            sticker.soundFileName?.takeIf {
+                                stickerFile(stickerPack.identifier, it).exists()
+                            }
                         )
                     )
                 }
@@ -221,10 +241,13 @@ class StickerContentProvider : ContentProvider() {
         val (_, identifier, fileName) = uri.pathSegments
         val stickerPack = getStickerPackList().find { it.identifier == identifier } ?: return null
         val isPartOfPack = fileName == stickerPack.trayImageFile ||
-                stickerPack.stickers.any { it.imageFileName == fileName }
+                stickerPack.stickers.any { it.imageFileName == fileName || it.soundFileName == fileName }
         if (!isPartOfPack) return null
-        return File(context?.filesDir, "$STICKERS_ASSET/$identifier/$fileName")
+        return stickerFile(identifier, fileName)
     }
+
+    private fun stickerFile(identifier: String, fileName: String) =
+        File(context?.filesDir, "$STICKERS_ASSET/$identifier/$fileName")
 
     // Other apps can call these functions, so they must not crash the app
     override fun insert(p0: Uri, p1: ContentValues?): Uri? = null
