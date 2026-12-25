@@ -135,7 +135,7 @@ class StickerCreationViewModelTest {
             Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888)
                 .compress(Bitmap.CompressFormat.JPEG, 100, it)
         }
-        ExifInterface(photo).apply {
+        ExifInterface(photo.path).apply {
             setAttribute(
                 ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString()
             )

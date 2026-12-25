@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.serialization.json.Json
@@ -195,6 +196,8 @@ class StickerRendererTest {
             val sticker = render(text)
             IntArray(512 * 512).also { sticker.getPixels(it, 0, 512, 0, 0, 512, 512) }.contentHashCode()
         }.toSet().size)
+        // Older versions can not use a font without the ones of the device
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         // The device would draw missing letters with another font
         for (font in StickerFont.entries.filter { it.resource != null }) {
             for (letter in "ÄÖÜäöüß€!?") {
