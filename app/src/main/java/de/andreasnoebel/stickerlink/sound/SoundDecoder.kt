@@ -20,6 +20,16 @@ object SoundDecoder {
     /** Decoders leave out a part of the sound after the position was changed. */
     private const val RUN_UP_US = 200_000L
 
+    // The constants of MediaFormat only exist since Android 11
+    private const val KEY_DELAY = "encoder-delay"
+    private const val KEY_PADDING = "encoder-padding"
+
+    /** Encoders add far fewer samples than this. */
+    private const val MAX_ADDED_SAMPLES = 10_000
+
+    /** The usual number for AAC. */
+    private const val AAC_DELAY = 1024
+
     /** Protects against codecs that never finish. */
     private const val MAX_IDLE_ROUNDS = 500
 
@@ -60,6 +70,7 @@ object SoundDecoder {
             val seekUs = (startMs * 1000 - RUN_UP_US).coerceAtLeast(0)
             extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val format = extractor.getTrackFormat(track)
+            correctAddedSamples(format)
             val codec = MediaCodec.createDecoderByType(format.mimeType)
             try {
                 codec.configure(format, null, null, 0)
@@ -76,6 +87,17 @@ object SoundDecoder {
         } finally {
             extractor.release()
         }
+    }
+
+    /**
+     * Decoders remove the samples that were added by the encoder. Android 9 reads a wrong number from
+     * many MP4 files, so that about one second would be missing.
+     */
+    private fun correctAddedSamples(format: MediaFormat) {
+        fun isWrong(key: String) =
+            format.containsKey(key) && format.getInteger(key) !in 0..MAX_ADDED_SAMPLES
+        if (isWrong(KEY_DELAY)) format.setInteger(KEY_DELAY, AAC_DELAY)
+        if (isWrong(KEY_PADDING)) format.setInteger(KEY_PADDING, 0)
     }
 
     private fun decode(
