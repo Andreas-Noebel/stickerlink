@@ -1,0 +1,2 @@
+# ignore libwebp source files
+app/src/main/jni/webp/** linguist-vendored

@@ -1,0 +1,56 @@
+name: Check
+
+on:
+  # Skipped if only files are changed that are not part of the app. Keep both lists the same
+  pull_request:
+    paths-ignore:
+      - '*.md'
+      - LICENSE
+      - 'design/**'
+      - 'docs/**'
+      - 'site/**'
+      - 'tools/**'
+  # Also fills the Gradle cache that pull requests start with
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - LICENSE
+      - 'design/**'
+      - 'docs/**'
+      - 'site/**'
+      - 'tools/**'
+
+permissions:
+  contents: read
+
+# A new commit makes the running check of the same pull request obsolete
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Test, lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test, lint and build the debug app
+        run: bash ./gradlew testDebugUnitTest lintDebug assembleDebug --parallel --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Reports
+          path: app/build/reports
+          if-no-files-found: ignore

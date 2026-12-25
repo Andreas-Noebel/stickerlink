@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StickerLink: animated sticker packs for WhatsApp</title>
+<meta name="description" content="Android app that turns photos, GIFs and 7TV emotes into animated and static WhatsApp sticker packs.">
+<meta name="theme-color" content="#006A6A">
+<link rel="icon" href="design/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="#top"><img src="design/icon.svg" alt="" width="40" height="40">StickerLink</a>
+  <nav>
+    <a href="#animated">Animations</a>
+    <a href="#editor">Editor</a>
+    <a href="#how">How it works</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/Andreas-Noebel/StickerLink">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div>
+    <h1>Animated sticker packs for WhatsApp</h1>
+    <p class="lead">Make them on your Android phone from photos, GIFs and 7TV emotes. Animated images keep moving in the chat.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/Andreas-Noebel/StickerLink/releases/latest">Download the APK</a>
+      <a class="link" href="#how">See how it works</a>
+    </p>
+    <p class="note">Android 9 or newer. Open source under the GNU General Public License v3.0.</p>
+  </div>
+  <div class="stage">
+    <img class="peel one" src="media/drawing.webp" alt="" width="396" height="529">
+    <img class="peel two" src="media/text.webp" alt="" width="396" height="529">
+    <div class="phone"><video src="media/demo.mp4" poster="media/demo.webp" width="360" height="800" autoplay muted loop playsinline aria-label="A pack with moving stickers is opened, then one of its stickers"></video></div>
+  </div>
+</section>
+
+<section id="animated" class="band">
+  <div class="motion">
+    <div>
+      <h2>Animated stickers stay animated</h2>
+      <p>Drag both ends of the timeline to the part you want, then set the speed between 0.5× and 2×. The preview plays every change.</p>
+      <p>WhatsApp accepts animations of up to 10 seconds and 500 KB. StickerLink adjusts the file where it can and warns you if a sticker is still over a limit.</p>
+    </div>
+    <figure>
+      <div class="phone"><video src="media/demo_trim.mp4" poster="media/demo_trim.webp" width="360" height="800" autoplay muted loop playsinline aria-label="Both ends of an animation are trimmed, then its speed is raised"></video></div>
+      <figcaption>Trimming in the editor</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><video src="media/demo_chat.mp4" poster="media/demo_chat.webp" width="360" height="800" autoplay muted loop playsinline aria-label="Two animated stickers are sent in a chat and keep moving there"></video></div>
+      <figcaption>In a chat (illustration)</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="editor">
+  <h2>The editor is part of the app</h2>
+  <p class="intro">These clips show one photo from start to finish. You can undo every step.</p>
+  <div class="clips">
+    <figure>
+      <div class="phone"><video src="media/clip_cut_out.mp4" poster="media/clip_cut_out.webp" width="480" height="1066" autoplay muted loop playsinline preload="metadata" aria-label="A line is drawn around a cat in a photo, then only the cat with a white border is left"></video></div>
+      <figcaption><b>Cut out and add a border</b>Draw around the subject once. Draw again to correct the line.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><video src="media/clip_text.mp4" poster="media/clip_text.webp" width="480" height="1066" autoplay muted loop playsinline preload="metadata" aria-label="The text Hello is typed, then its font, size and colour change"></video></div>
+      <figcaption><b>Write on it</b>Four fonts, any size and angle, with an outline that keeps the text readable.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><video src="media/clip_draw.mp4" poster="media/clip_draw.webp" width="480" height="1066" autoplay muted loop playsinline preload="metadata" aria-label="Red hearts are drawn on the cat"></video></div>
+      <figcaption><b>Draw with your finger</b>The eraser only removes what you have drawn, never the image.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="how" class="band">
+  <h2>How it works</h2>
+  <div class="tabs" role="tablist" aria-label="Ways to make a pack" hidden>
+    <button role="tab" id="tab-photo" aria-controls="way-photo">From a photo</button>
+    <button role="tab" id="tab-7tv" aria-controls="way-7tv">From 7TV</button>
+    <button role="tab" id="tab-share" aria-controls="way-share">From another app</button>
+  </div>
+
+  <div class="way" id="way-photo" aria-labelledby="tab-photo">
+    <h3>From a photo</h3>
+    <ol class="steps">
+      <li><img src="design/screenshot_create.png" alt="A pack with animal stickers and buttons for photos, 7TV and links" width="720" height="1600" loading="lazy"><b>Add images</b>Photos, GIFs or links</li>
+      <li><img src="design/screenshot_cut_out.png" alt="The cat in a photo is outlined, the rest is darkened" width="720" height="1600" loading="lazy"><b>Cut out</b>Draw around the subject</li>
+      <li><img src="design/screenshot_draw.png" alt="Hearts are drawn on the cat sticker" width="720" height="1600" loading="lazy"><b>Decorate</b>Border, text and drawing</li>
+      <li><img src="design/screenshot_emojis.png" alt="Three emojis are assigned to the cat sticker" width="720" height="1600" loading="lazy"><b>Assign emojis</b>WhatsApp finds the sticker by them</li>
+    </ol>
+  </div>
+
+  <div class="way" id="way-7tv" aria-labelledby="tab-7tv">
+    <h3>From 7TV</h3>
+    <ol class="steps">
+      <li><img src="design/screenshot_7tv_new_pack.png" alt="A new, empty pack" width="720" height="1600" loading="lazy"><b>Create a pack</b>Then tap 7TV</li>
+      <li><img src="design/screenshot_7tv_search.png" alt="Search results on 7TV with several emotes selected" width="720" height="1600" loading="lazy"><b>Pick emotes</b>Select several at once</li>
+      <li><img src="design/screenshot_7tv_trim.png" alt="An animated emote is trimmed" width="720" height="1600" loading="lazy"><b>Trim them</b>Only if you want to</li>
+      <li><img src="design/screenshot_7tv_pack.png" alt="The finished pack with the button Add to WhatsApp" width="720" height="1600" loading="lazy"><b>Add to WhatsApp</b>The whole pack at once</li>
+    </ol>
+  </div>
+
+  <div class="way" id="way-share" aria-labelledby="tab-share">
+    <h3>From another app</h3>
+    <ol class="steps">
+      <li><img src="design/screenshot_share_gallery.png" alt="A photo of a cat in the gallery" width="720" height="1600" loading="lazy"><b>Share an image</b>From the gallery or browser</li>
+      <li><img src="design/screenshot_share_sheet.png" alt="The share menu with StickerLink" width="720" height="1600" loading="lazy"><b>Choose StickerLink</b>In the share menu</li>
+      <li><img src="design/screenshot_share_pick.png" alt="A list of packs to add the image to" width="720" height="1600" loading="lazy"><b>Pick a pack</b>Or create a new one</li>
+      <li><img src="design/screenshot_share_added.png" alt="The pack with the shared image" width="720" height="1600" loading="lazy"><b>Edit or save</b>The image is in the pack</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>One photo, several stickers</h2>
+  <p class="intro">You can use the same photo again and edit it differently each time.</p>
+  <ul class="tiles">
+    <li><img src="media/photo.webp" alt="A cat in a meadow" width="396" height="529" loading="lazy">The photo</li>
+    <li><img src="media/cut_out.webp" alt="The cat without the meadow" width="396" height="529" loading="lazy">Cut out</li>
+    <li><img src="media/border.webp" alt="The cat with a white border" width="396" height="529" loading="lazy">With a border</li>
+    <li><img src="media/text.webp" alt="The cat with the text Hello" width="396" height="529" loading="lazy">With text</li>
+    <li><img src="media/drawing.webp" alt="The cat with the text Good morning and drawn hearts" width="396" height="529" loading="lazy">With a drawing</li>
+  </ul>
+</section>
+
+<section class="band">
+  <div class="side">
+    <figure>
+      <div class="phone"><video src="media/clip_reorder.mp4" poster="media/clip_reorder.webp" width="480" height="1066" autoplay muted loop playsinline preload="metadata" aria-label="The fox is dragged from the sixth to the first place in a pack"></video></div>
+    </figure>
+    <div>
+      <h2>Keep your packs in order</h2>
+      <dl class="more">
+        <div><dt>Hold and drag a sticker</dt><dd>The others make room while you move it.</dd></div>
+        <div><dt>Pin and sort packs</dt><dd>The packs you use most stay at the top.</dd></div>
+        <div><dt>Share a pack</dt><dd>Send it as a file to someone else who has StickerLink.</dd></div>
+        <div><dt>Back up everything</dt><dd>Save all packs to one file. It includes the original images, so you can still edit every sticker after importing it.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="side look">
+    <div>
+      <h2>Light, dark or your own colours</h2>
+      <p>The app follows your phone, or you choose one look for good. It can also take its colours from your wallpaper. All texts are available in English and German.</p>
+      <label class="slider" hidden>Compare light and dark<input type="range" min="0" max="100" value="50"></label>
+    </div>
+    <div class="phone compare">
+      <img src="media/packs_light.webp" alt="The list of packs in the light look" width="720" height="1600" loading="lazy">
+      <img src="media/packs_dark.webp" alt="The same list in the dark look" width="720" height="1600" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="install" class="install band">
+  <h2>Installation</h2>
+  <ol>
+    <li>Download the APK of the <a href="https://github.com/Andreas-Noebel/StickerLink/releases/latest">latest release</a> on your phone. The file ending in <code>universal.apk</code> runs on every device.</li>
+    <li>Open the file and confirm the installation.</li>
+    <li>Create a pack with at least three stickers and tap <b>Add to WhatsApp</b>.</li>
+  </ol>
+  <p>You need WhatsApp or WhatsApp Business on the same phone. When you install an update, your packs are kept.</p>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <div class="answers">
+    <details open><summary>Do my friends need the app to see my stickers?</summary><p>No. You send them like any other sticker in WhatsApp. Your friends only need StickerLink if you want to give them a whole pack as a file.</p></details>
+    <details><summary>Can one pack contain animated and static stickers?</summary><p>Yes. You can mix photos, GIFs and 7TV emotes in the same pack.</p></details>
+    <details><summary>What are the limits?</summary>
+      <p>WhatsApp sets them. StickerLink converts your images to fit.</p>
+      <table>
+        <tr><th scope="row">Stickers per pack</th><td>3 to 30</td></tr>
+        <tr><th scope="row">Packs per app</th><td>Up to 10</td></tr>
+        <tr><th scope="row">Length of an animation</th><td>Up to 10 seconds</td></tr>
+        <tr><th scope="row">File size of an animated sticker</th><td>Up to 500 KB</td></tr>
+        <tr><th scope="row">Formats you can add</th><td>JPEG, PNG, WebP and GIF</td></tr>
+      </table></details>
+    <details><summary>Where are my images stored?</summary><p>On your phone. There is no account, no advertising and no tracking. The only permission the app asks for is internet access, which it uses for 7TV and for links you add. If Android backups are turned on, they can include the data of the app.</p></details>
+    <details><summary>What happens if I delete a pack?</summary><p>It is only deleted in StickerLink. If you have added it to WhatsApp, it stays there until you remove it in WhatsApp.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p><a href="https://github.com/Andreas-Noebel/StickerLink">Source code</a> <a href="https://github.com/Andreas-Noebel/StickerLink/issues">Report a problem</a></p>
+  <p>StickerLink is an independent project and is not connected with WhatsApp or 7TV.</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

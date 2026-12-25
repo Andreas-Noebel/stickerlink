@@ -1,0 +1,138 @@
+name: Release
+
+# Builds the signed app and creates a draft release for the version in app/build.gradle.kts.
+# Publishing the draft creates the tag, unless the tag was pushed to start this workflow. The new
+# tag starts it once more, which ends after the first job because the version is already published.
+# Started by hand on another branch than main, it only builds the app.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+env:
+  CREATE_RELEASE: ${{ github.ref == 'refs/heads/main' || github.ref_type == 'tag' }}
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Check the version
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          if ! [[ "$version" =~ ^v[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Could not read a version like v1.2 from app/build.gradle.kts, found '$version'"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
+          if [ "$CREATE_RELEASE" != true ]; then
+            echo "::notice::Not on main, so this only builds the app without creating a release"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the version in app/build.gradle.kts is $version"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code origin "refs/tags/$version" > /dev/null; then
+            echo "::error::$version is already tagged. Raise versionCode and versionName in app/build.gradle.kts first"
+            exit 1
+          fi
+          # Includes drafts
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.tag_name) draft=\(.draft)"')
+          if [ "$GITHUB_REF_TYPE" = tag ] && grep -qxF "$version draft=false" <<< "$releases"; then
+            echo "::notice::$version is already published, so there is nothing to do"
+            exit 0
+          fi
+          if grep -qE "^${version//./\\.} draft=" <<< "$releases"; then
+            echo "::error::There is already a release or a draft for $version"
+            exit 1
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Build the signed app
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Decode the keystore
+        env:
+          ENCODED_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE_64 }}
+        run: echo "$ENCODED_KEYSTORE" | base64 -d > keystore.jks
+
+      # Everything uses the release variant, so that the app is only compiled once. The full lint
+      # check replaces the shorter one that is otherwise part of assembleRelease.
+      - name: Test, lint and build the release app
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEYSTORE_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
+        run: >
+          bash ./gradlew testReleaseUnitTest lintRelease assembleRelease
+          -x lintVitalRelease
+          -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
+          -PapkPerArchitecture
+          --parallel --stacktrace
+
+      # One for every architecture, and a universal one that runs on all of them
+      - name: Add the version to the file names
+        run: |
+          for architecture in universal arm64-v8a armeabi-v7a x86_64 x86; do
+            mv "app/build/outputs/apk/release/app-$architecture-release.apk" \
+              "StickerLink-$VERSION-$architecture.apk"
+          done
+
+      - name: Upload the apps
+        uses: actions/upload-artifact@v7
+        with:
+          name: StickerLink-Release
+          path: StickerLink-*.apk
+          if-no-files-found: error
+
+      # Needed to read crash reports of this build. Not part of the release, only of this run
+      - name: Upload the mapping file
+        uses: actions/upload-artifact@v7
+        with:
+          name: StickerLink-Mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      - name: Create the draft release
+        if: env.CREATE_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION" \
+            StickerLink-"$VERSION"-*.apk \
+            --draft --generate-notes --title "$VERSION" --target "$GITHUB_SHA"
+          echo "Created a draft for $VERSION: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" >> "$GITHUB_STEP_SUMMARY"

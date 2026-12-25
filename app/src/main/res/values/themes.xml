@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Theme.StickerLink" parent="android:Theme.Material.Light.NoActionBar" >
+        <!-- Visible until the settings are read, so it must fit to light and dark colors -->
+        <item name="android:windowBackground">@color/start_background</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/start_background</item>
+        <item name="android:windowSplashScreenIconBackgroundColor" tools:targetApi="s">@color/ic_launcher_background</item>
+    </style>
+
+    <!-- The emoji picker is not made with Compose and does not know the colors of the app -->
+    <style name="EmojiPicker.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#006A6A</item>
+    </style>
+
+    <style name="EmojiPicker.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#80D5D4</item>
+    </style>
+
+</resources>
