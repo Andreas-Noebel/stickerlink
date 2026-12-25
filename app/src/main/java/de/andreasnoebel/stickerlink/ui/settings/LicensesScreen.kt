@@ -37,6 +37,7 @@ enum class License(val component: String, val licenseName: String, val file: Str
     COURIER_PRIME("Courier Prime", OPEN_FONT, "font-courierprime.txt"),
     PATRICK_HAND("Patrick Hand", OPEN_FONT, "font-patrickhand.txt"),
     WEBP("WebP", BSD, "webp.txt"),
+    OPUS("Opus", BSD, "opus.txt"),
     WHATSAPP("WhatsApp Stickers", BSD, "whatsapp-stickers.txt"),
     PROTOBUF("Protocol Buffers", BSD, "protobuf.txt"),
     JETPACK("Android Jetpack, Jetpack Compose, Material Components", APACHE, "apache-2.0.txt"),
