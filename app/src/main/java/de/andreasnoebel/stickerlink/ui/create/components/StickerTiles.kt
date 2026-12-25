@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import de.andreasnoebel.stickerlink.R
+import de.andreasnoebel.stickerlink.ui.components.SoundBadge
 import de.andreasnoebel.stickerlink.ui.components.stickerTile
 import java.io.File
 
@@ -29,7 +30,8 @@ fun StickerTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
-    isProcessing: Boolean = false
+    isProcessing: Boolean = false,
+    hasSound: Boolean = false
 ) {
     Surface(
         onClick = onClick,
@@ -48,6 +50,7 @@ fun StickerTile(
                     .stickerTile()
                     .alpha(if (isProcessing) 0.3f else 1f)
             )
+            if (hasSound) SoundBadge(Modifier.align(Alignment.BottomEnd))
             if (isProcessing) CircularWavyProgressIndicator(Modifier.size(40.dp))
         }
     }

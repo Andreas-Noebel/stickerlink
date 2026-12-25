@@ -42,7 +42,7 @@ import kotlin.math.roundToInt
 
 private val SPEEDS = listOf(0.5f, 1f, 1.5f, 2f)
 private const val THUMBNAILS = 8
-private val HEIGHT = 56.dp
+internal val TRIM_HEIGHT = 56.dp
 
 /**
  * Chooses the part of an animation and its speed.
@@ -86,8 +86,8 @@ fun TrimControls(
                 onDrag(if (movesStart) changed.start else changed.endIn(total) - 1)
             },
             onValueChangeFinished = { onDrag(null) },
-            startThumb = { Handle() },
-            endThumb = { Handle() },
+            startThumb = { TrimHandle() },
+            endThumb = { TrimHandle() },
             track = { Thumbnails(frames, total, trim.start, end, shownTime) },
             // The start is so close to the edge that moving it would go back otherwise
             modifier = Modifier.systemGestureExclusion()
@@ -125,11 +125,11 @@ fun TrimControls(
 }
 
 @Composable
-private fun Handle() {
+internal fun TrimHandle() {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(16.dp, HEIGHT)
+            .size(16.dp, TRIM_HEIGHT)
             .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
     ) {
         Box(
@@ -160,7 +160,7 @@ private fun Thumbnails(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(HEIGHT)
+            .height(TRIM_HEIGHT)
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .drawWithContent {

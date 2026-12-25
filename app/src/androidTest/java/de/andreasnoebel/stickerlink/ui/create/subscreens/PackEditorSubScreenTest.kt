@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.andreasnoebel.stickerlink.sound.StickerAudio
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationViewModel.CreationUiState
 import de.andreasnoebel.stickerlink.ui.create.StickerCreationViewModel.PendingImport
 import org.junit.Assert.assertEquals
@@ -57,6 +59,7 @@ class PackEditorSubScreenTest {
                             .apply { add(index, sticker) }
                     )
                 },
+                onPickSound = { events += "sound ${it.name}" },
                 onCancelImport = { events += "cancel ${it.id}" },
                 onAddFromLocalDevice = { events += "photos" },
                 onAddFromSevenTv = { events += "7tv" },
@@ -85,6 +88,20 @@ class PackEditorSubScreenTest {
         compose.onNodeWithText("Address of the image").performTextInput(" https://example.com/a.png ")
         compose.onNodeWithText("Add").performClick()
         assertEquals(listOf("photos", "7tv", "https://example.com/a.png"), events)
+    }
+
+    @Test
+    fun soundsCanBeAddedAndAreMarked() {
+        state = state.copy(sounds = mapOf(File("/missing", "b") to StickerAudio(File("/sound"))))
+        show("abc")
+        compose.onAllNodesWithContentDescription("With sound", useUnmergedTree = true)
+            .assertCountEquals(1)
+        sticker(1).performClick()
+        compose.onNodeWithText("Add sound").performClick()
+        sticker(2).performClick()
+        compose.onNodeWithText("Sound").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("sound a", "sound b"), events)
     }
 
     @Test

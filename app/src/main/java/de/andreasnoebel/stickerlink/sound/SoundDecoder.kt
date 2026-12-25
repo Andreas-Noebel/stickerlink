@@ -24,6 +24,28 @@ object SoundDecoder {
     private const val MAX_IDLE_ROUNDS = 500
 
     /**
+     * The duration of the sound in milliseconds.
+     *
+     * @throws IOException if there is no sound, or the file can't be read
+     */
+    fun duration(file: File): Long {
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(file.path)
+            val format = extractor.getTrackFormat(extractor.findSound())
+            if (!format.containsKey(MediaFormat.KEY_DURATION)) throw IOException("Unknown duration")
+            val duration = format.getLong(MediaFormat.KEY_DURATION) / 1000
+            return if (duration > 0) duration else throw IOException("Sound is empty")
+        } finally {
+            extractor.release()
+        }
+    }
+
+    private fun MediaExtractor.findSound(): Int = (0 until trackCount)
+        .firstOrNull { getTrackFormat(it).mimeType.startsWith("audio/") }
+        ?: throw IOException("File has no sound")
+
+    /**
      * Only reads the part between [startMs] and [endMs]. The result is shorter if the file ends
      * before.
      *
@@ -33,9 +55,7 @@ object SoundDecoder {
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(file.path)
-            val track = (0 until extractor.trackCount).firstOrNull {
-                extractor.getTrackFormat(it).mimeType.startsWith("audio/")
-            } ?: throw IOException("File has no sound")
+            val track = extractor.findSound()
             extractor.selectTrack(track)
             val seekUs = (startMs * 1000 - RUN_UP_US).coerceAtLeast(0)
             extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
