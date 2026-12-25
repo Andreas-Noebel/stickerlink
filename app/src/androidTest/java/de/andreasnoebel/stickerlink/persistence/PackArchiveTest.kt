@@ -166,6 +166,25 @@ class PackArchiveTest {
     }
 
     @Test
+    fun soundsAreRestoredAndWrongOnesLeftOut() {
+        val sounds = mapOf(0 to oggOpus(48_312), 1 to oggOpus(600_000), 2 to ByteArray(100))
+        val withSounds = pack.copy(
+            stickers = pack.stickers.mapIndexed { index, sticker ->
+                sticker.copy(soundFileName = "sound$index.opus")
+            }
+        )
+        runBlocking { dao.update(withSounds) }
+        sounds.forEach { (index, content) -> add(content, PACK_ID, "sound$index.opus") }
+        val file = export()
+        deletePack()
+        import(file)
+
+        assertEquals(listOf("sound0.opus", null, null), find(PACK_ID)!!.stickers.map { it.soundFileName })
+        assertArrayEquals(sounds[0], storage.getStickerFile(PACK_ID, "sound0.opus").readBytes())
+        assertFalse(storage.getStickerFile(PACK_ID, "sound1.opus").exists())
+    }
+
+    @Test
     fun identifierCannotLeaveTheDirectory() {
         val files = unzip(export())
         deletePack()
@@ -228,6 +247,14 @@ class PackArchiveTest {
         ZipInputStream(file.inputStream()).use { zip ->
             generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes() }
         }
+
+    /** Only the parts that are checked. */
+    private fun oggOpus(samples: Long) = ByteArray(74).also { file ->
+        listOf(0 to "OggS", 28 to "OpusHead", 47 to "OggS").forEach { (offset, text) ->
+            text.encodeToByteArray().copyInto(file, offset)
+        }
+        repeat(8) { file[53 + it] = (samples shr (8 * it)).toByte() }
+    }
 
     @Suppress("DEPRECATION")
     private fun image(

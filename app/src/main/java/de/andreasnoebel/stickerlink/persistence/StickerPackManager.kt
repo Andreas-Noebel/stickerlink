@@ -117,7 +117,12 @@ class StickerPackManager @Inject constructor(
             totalSize = source.stickers.size.toLong(),
             imageDataVersion = (System.currentTimeMillis() / 1000).toString()
         )
-        removedStickers.forEach { it.delete() }
+        removedStickers.forEach { file ->
+            file.delete()
+            existingStickers[file]?.soundFileName?.let {
+                localStorageWrapper.getStickerFile(stickerPackId, it).delete()
+            }
+        }
 
         source = source.copy(
             publisher = metadata.publisher,

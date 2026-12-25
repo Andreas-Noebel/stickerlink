@@ -9,11 +9,13 @@ import org.junit.Test
 class StickerTest {
 
     @Test
-    fun emojisSurviveSaving() {
+    fun emojisAndSoundsSurviveSaving() {
         val stickers = listOf(
             Sticker("a.webp", emptyList(), 1),
             Sticker("b.webp", listOf("😀"), 1),
-            Sticker("c.webp", listOf("👩🏽‍💻", "🇩🇪", "*️⃣"), 1)
+            Sticker("c.webp", listOf("👩🏽‍💻", "🇩🇪", "*️⃣"), 1),
+            Sticker("d.webp", listOf("😀"), 1, "sound3.opus"),
+            Sticker("e.webp", emptyList(), 1, "sound4.opus")
         )
         val text = StickerTypeConverter.stickerListToString(stickers)
         assertEquals(stickers, StickerTypeConverter.stringToStickerList(text))
@@ -35,5 +37,14 @@ class StickerTest {
     fun emojiThatWouldBreakTheDataIsNotUsable() {
         assertFalse(Sticker.isUsable("#️⃣"))
         assertTrue(Sticker.isUsable("😀"))
+    }
+
+    @Test
+    fun soundCannotPointToOtherFiles() {
+        assertFalse(Sticker.isUsable("sound:a.opus"))
+        assertEquals(
+            Sticker("a.webp", listOf("😀"), 1),
+            Sticker.fromDataString("a.webp#1#😀#sound:../../secret.opus")
+        )
     }
 }

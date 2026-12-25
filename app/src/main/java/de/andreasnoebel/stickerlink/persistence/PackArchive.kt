@@ -8,6 +8,7 @@ import de.andreasnoebel.stickerlink.libwebp.StickerSource
 import de.andreasnoebel.stickerlink.persistence.room.StickerPackDAO
 import de.andreasnoebel.stickerlink.whatsapp.Sticker
 import de.andreasnoebel.stickerlink.whatsapp.StickerPack
+import de.andreasnoebel.stickerlink.whatsapp.StickerSound
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -81,7 +82,8 @@ class PackArchive @Inject constructor(
         val image: String,
         val emojis: List<String> = emptyList(),
         val original: String? = null,
-        val edit: StickerEdit? = null
+        val edit: StickerEdit? = null,
+        val sound: String? = null
     )
 
     private val json = Json {
@@ -127,7 +129,14 @@ class PackArchive @Inject constructor(
             val original = source?.let {
                 "$directory/original${index + 1}".also { name -> add(name, it.original) }
             }
-            PackSticker(image, sticker.emoji, original, source?.edit)
+            val sound = sticker.soundFileName
+                ?.let { localStorageWrapper.getStickerFile(pack.identifier, it) }
+                ?.takeIf { it.exists() }
+                ?.let {
+                    "$directory/sound${index + 1}${StickerSound.EXTENSION}"
+                        .also { name -> add(name, it) }
+                }
+            PackSticker(image, sticker.emoji, original, source?.edit, sound)
         }
         return Pack(
             identifier = pack.identifier,
@@ -206,6 +215,7 @@ class PackArchive @Inject constructor(
         try {
             val stickers = pack.stickers.mapIndexed { index, sticker ->
                 importSticker(zip, sticker, identifier, "image$index.webp")
+                    .copy(soundFileName = importSound(zip, sticker.sound, identifier, index))
             }
             importTrayIcon(zip, pack.trayIcon, identifier, stickers.first())
             stickerPackDAO.insert(
@@ -255,6 +265,25 @@ class PackArchive @Inject constructor(
         }
         val emojis = sticker.emojis.filter(Sticker::isUsable).take(Sticker.MAX_EMOJIS)
         return Sticker(fileName, emojis, 1)
+    }
+
+    /** The sticker can be used without its sound, so a wrong one is left out. */
+    private fun importSound(zip: ZipFile, name: String?, identifier: String, index: Int): String? {
+        if (name == null) return null
+        val sound = try {
+            extract(zip, name, StickerSound.MAX_SIZE)
+        } catch (e: IOException) {
+            Log.w(TAG, "Sound could not be imported", e)
+            return null
+        }
+        if (!StickerSound.isValid(sound.readBytes())) {
+            Log.w(TAG, "Not a sound for WhatsApp: $name")
+            sound.delete()
+            return null
+        }
+        val fileName = "sound$index${StickerSound.EXTENSION}"
+        localStorageWrapper.moveToStickerPack(sound, identifier, fileName)
+        return fileName
     }
 
     private fun importTrayIcon(
