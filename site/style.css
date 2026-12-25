@@ -55,6 +55,9 @@ figcaption b { display: block; color: var(--text); font-size: 1.1rem; }
 .side { display: grid; grid-template-columns: 1fr 1.6fr; gap: 4rem; align-items: center; }
 .look { grid-template-columns: 1.6fr 1fr; }
 .look p { color: var(--soft); max-width: 32rem; }
+.sound { margin-top: clamp(3rem, 7vw, 5.5rem); }
+.sound .phone { justify-self: center; }
+.sound p { color: var(--soft); max-width: 34rem; }
 .slider { display: grid; gap: .5rem; max-width: 20rem; margin-top: 2rem; font-weight: 600; }
 .slider[hidden] { display: none; }
 .slider input { width: 100%; height: 2rem; accent-color: var(--primary); }

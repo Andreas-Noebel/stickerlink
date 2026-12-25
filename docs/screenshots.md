@@ -19,5 +19,6 @@ The screens for creating and editing stickers, and for managing packs. An overvi
         <td align="center" width="25%"><img src="../design/screenshot_actions.png" alt="Actions for a pack: edit, share, pin and delete"><br><sub>Quick actions</sub></td>
         <td align="center" width="25%"><img src="../design/screenshot_look.png" alt="Padding and border for every new sticker"><br><sub>Default look</sub></td>
         <td align="center" width="25%"><img src="../design/screenshot_settings.png" alt="Settings in the light theme"><br><sub>Settings</sub></td>
+        <td align="center" width="25%"><img src="../design/screenshot_sound.png" alt="Selecting a part of a sound for a sticker of a dog"><br><sub>Sound</sub></td>
     </tr>
 </table>
