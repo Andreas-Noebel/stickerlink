@@ -8,6 +8,7 @@
     <p>
         <a href="#how-it-works">How it works</a> ·
         <a href="#animated-stickers">Animated stickers</a> ·
+        <a href="#stickers-with-sound">Sounds</a> ·
         <a href="#features">Features</a> ·
         <a href="#installation">Installation</a> ·
         <a href="#development">Development</a>
@@ -61,6 +62,16 @@ Animated images stay animated, from the import to the chat. They can be trimmed 
     </tr>
 </table>
 
+## Stickers with sound
+
+A sticker can have a sound, which WhatsApp plays when the sticker is tapped. It is taken from an audio or video file on the device. The part to use is selected on a waveform and can be up to 9.9 seconds long. All sounds are adjusted to a similar loudness.
+
+<p align="center">
+    <img src="./design/screenshot_sound.png" alt="A part of a sound is selected for a sticker of a dog and played" width="240">
+</p>
+
+Sounds require WhatsApp 2.26.48.10 or newer. Older versions show the same stickers without sound.
+
 More of the app is shown on the page with [screenshots](docs/screenshots.md).
 
 ## Features
@@ -68,12 +79,13 @@ More of the app is shown on the page with [screenshots](docs/screenshots.md).
 - **Add images:** Use photos and GIFs from the device, images and links from other apps, or more than 200,000 public emotes from 7TV.
 - **Edit stickers:** Crop, cut out, rotate or mirror an image. Add a border, texts and drawings, and undo changes.
 - **Adjust animations:** Keep only the relevant part and change the speed.
+- **Add sounds:** Use a part of an audio or video file as the sound of a sticker.
 - **Organise packs:** Sort packs, pin the most important ones to the top and share them with others.
 - **Find stickers in WhatsApp:** Assign up to three emojis to a sticker and search for them in WhatsApp.
 - **Back up packs:** Save all packs to a file and import them again, including the original images and edits.
 - **Customise the app:** Choose a light or dark theme or the colours of the device. The app is available in English and German.
 
-Supported formats are JPEG, PNG, WebP and GIF. WhatsApp sets some [limits](docs/limitations.md) for sticker packs, for example up to 30 stickers per pack.
+Supported image formats are JPEG, PNG, WebP and GIF. Sounds can be taken from all common audio and video formats, for example MP3, M4A, Ogg, FLAC and MP4. WhatsApp sets some [limits](docs/limitations.md) for sticker packs, for example up to 30 stickers per pack.
 
 ## Installation
 
@@ -85,11 +97,11 @@ StickerLink requires Android 9 or newer and an installed version of WhatsApp or 
 
 Updates can be installed over an existing version. All sticker packs are kept.
 
-The other files are about 2 MB smaller, but only run on devices with the architecture in their name: `arm64-v8a` for most current phones, `armeabi-v7a` for older ones, and `x86_64` or `x86` for emulators and some Chromebooks.
+The other files are 3 to 4 MB smaller, but only run on devices with the architecture in their name: `arm64-v8a` for most current phones, `armeabi-v7a` for older ones, and `x86_64` or `x86` for emulators and some Chromebooks.
 
 ## Development
 
-The app is written in Kotlin with Jetpack Compose. Building it requires JDK 21, the Android SDK and the NDK, which is used for the WebP encoder.
+The app is written in Kotlin with Jetpack Compose. Building it requires JDK 21, the Android SDK and the NDK, which is used for the WebP and Opus encoders.
 
 ```bash
 ./gradlew assembleDebug
